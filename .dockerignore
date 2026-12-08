@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+data
+frontend/node_modules
+frontend/dist
+backend/server
+backend/server.exe
+*.exe
+*.db
+*.db-wal
+*.db-shm
+.env

@@ -261,6 +261,7 @@ func LoadIndex(dbPath string) (*IndexData, error) {
 			centered, cNorm := CenterAndNormalizeYAMNet(tracks[i].YAMNetRaw, stats.YAMNetMean)
 			tracks[i].YAMNetVec = centered
 			tracks[i].YAMNetNorm = cNorm
+			tracks[i].YAMNetRaw = nil // Free 40 MB of raw uncentered vectors after centering
 		}
 	}
 
