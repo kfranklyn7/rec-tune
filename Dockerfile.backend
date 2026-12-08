@@ -1,0 +1,31 @@
+# Stage 1: Build React SPA
+FROM node:22-alpine AS frontend-builder
+WORKDIR /app/frontend
+COPY frontend/package.json ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: Build pure-Go static binary (CGO_ENABLED=0 via modernc.org/sqlite)
+FROM golang:1.24-alpine AS go-builder
+WORKDIR /app/backend
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ ./
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /rectune-server ./cmd/server
+
+# Stage 3: Minimal runtime (~25 MB image, ~35 MB RAM at runtime)
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates
+WORKDIR /app
+COPY --from=go-builder /rectune-server /app/rectune-server
+COPY --from=frontend-builder /app/frontend/dist /app/frontend/dist
+
+ENV PORT=8080 \
+    FRONTEND_DIST=/app/frontend/dist \
+    DB_PATH=/app/data/rectune.db \
+    LOCAL_AUDIO_DIR=/app/data/audio \
+    EXTRACTOR_URL=http://sidecar:8001
+
+EXPOSE 8080
+CMD ["/app/rectune-server"]

@@ -1,0 +1,31 @@
+services:
+  sidecar:
+    build:
+      context: .
+      dockerfile: Dockerfile.sidecar
+    restart: unless-stopped
+    mem_limit: 600m
+    expose:
+      - "8001"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    restart: unless-stopped
+    mem_limit: 220m
+    depends_on:
+      - sidecar
+    ports:
+      - "${HOST_PORT:-80}:8080"
+    environment:
+      - PORT=8080
+      - EXTRACTOR_URL=http://sidecar:8001
+      - DB_PATH=/app/data/rectune.db
+      - LOCAL_AUDIO_DIR=/app/data/audio
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - S3_BUCKET=${S3_BUCKET:-}
+      - S3_DB_KEY=${S3_DB_KEY:-db/rectune.db}
+      - S3_PRESIGN_TTL_SECONDS=${S3_PRESIGN_TTL_SECONDS:-3600}
+    volumes:
+      - ./data:/app/data

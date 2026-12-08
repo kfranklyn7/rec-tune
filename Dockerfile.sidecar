@@ -1,0 +1,37 @@
+# Lightweight CPU-only Python Audio Feature Sidecar (Librosa + ONNX Runtime, no PyTorch/TF)
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    "numpy<2.3" \
+    "scipy" \
+    "librosa" \
+    "soundfile" \
+    "onnxruntime" \
+    "fastapi" \
+    "uvicorn" \
+    "python-multipart" \
+    "requests"
+
+COPY pipeline/__init__.py /app/pipeline/__init__.py
+COPY pipeline/db.py /app/pipeline/db.py
+COPY pipeline/export_yamnet_onnx.py /app/pipeline/export_yamnet_onnx.py
+COPY pipeline/features.py /app/pipeline/features.py
+COPY pipeline/sidecar.py /app/pipeline/sidecar.py
+
+# Pre-cache the 15 MB YAMNet ONNX model during image build
+RUN python -m pipeline.export_yamnet_onnx
+
+ENV EXTRACTOR_HOST=0.0.0.0 \
+    EXTRACTOR_PORT=8001 \
+    OMP_NUM_THREADS=2 \
+    NUMBA_CACHE_DIR=/tmp/numba_cache
+
+EXPOSE 8001
+CMD ["python", "-m", "pipeline.sidecar"]

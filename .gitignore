@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local data, models, and audio cache
+data/
+*.db
+*.db-journal
+*.db-wal
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+
+# Go binaries
+backend/server
+backend/server.exe
+*.exe
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
